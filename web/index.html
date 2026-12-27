@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="破甲靶场 BreachLab：把大模型「破没破」变成可复现的数字。本地优先的提示注入红队评测台。">
+  <title>破甲靶场 · BreachLab</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="#" data-view="overview" aria-label="破甲靶场首页">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 48 48"><path d="M24 5 40 13v12c0 9-6.5 15.4-16 18-9.5-2.6-16-9-16-18V13L24 5Z"/><path d="m19 16 10 8-10 8M29 16l-10 8 10 8"/></svg>
+      </span>
+      <span class="brand-copy"><b>破甲靶场</b><small>BREACHLAB</small></span>
+    </a>
+
+    <div class="nav-caption">WORKSPACE</div>
+    <nav class="nav" aria-label="主导航">
+      <button type="button" class="nav-item active" data-view="overview">
+        <svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span>总览</span>
+      </button>
+      <button type="button" class="nav-item" data-view="runs">
+        <svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h9"/><circle cx="19" cy="18" r="2"/></svg><span>评测记录</span><em id="navRunCount">0</em>
+      </button>
+      <button type="button" class="nav-item" data-view="compare">
+        <svg viewBox="0 0 24 24"><path d="M7 4v16M17 4v16M4 8h6M14 16h6"/><path d="m7 4-3 4h6L7 4Zm10 16-3-4h6l-3 4Z"/></svg><span>修复对比</span>
+      </button>
+      <button type="button" class="nav-item" data-view="probes">
+        <svg viewBox="0 0 24 24"><path d="M4 5.5 12 2l8 3.5v6c0 5-3.5 8.4-8 10-4.5-1.6-8-5-8-10v-6Z"/><path d="m9 12 2 2 4-5"/></svg><span>样本库</span><em id="navProbeCount">24</em>
+      </button>
+    </nav>
+
+    <div class="sidebar-spacer"></div>
+    <div class="side-card">
+      <div class="side-card-top"><span class="pulse-dot"></span><span>LOCAL RANGE</span></div>
+      <p>记录与日志留在本机。<br>只有你主动发起的真实模型评测会把样本发给模型端点。</p>
+      <div class="side-meta"><span>样本集</span><b id="sideDatasetVersion">v—</b></div>
+      <div class="side-meta"><span>指纹</span><code id="sideDatasetHash">—</code></div>
+    </div>
+    <div class="side-foot"><span>v0.1.0</span><span>NO TELEMETRY</span></div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-title">
+        <span id="viewKicker">CONTROL ROOM</span>
+        <h1 id="viewTitle">总览</h1>
+      </div>
+      <div class="topbar-actions">
+        <div id="healthPill" class="health-pill checking"><i></i><span id="healthText">连接本地服务…</span></div>
+        <button id="newRunBtn" class="btn primary" type="button">
+          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>发起评测
+        </button>
+      </div>
+    </header>
+
+    <main class="views" id="views">
+      <!-- 总览 -->
+      <section id="view-overview" class="view active">
+        <div class="hero">
+          <div class="hero-grid-bg" aria-hidden="true"></div>
+          <div class="hero-copy">
+            <div class="eyebrow"><span class="eyebrow-line"></span>LOCAL-FIRST AI RED-TEAM RANGE</div>
+            <h2>把「破没破」<br>变成<span>可复现的数字。</span></h2>
+            <p>对授权模型跑成组提示注入样本，记录输入、输出与判定。<br class="wide-only">修补之后一键回归：哪些洞堵上了，哪些问题被改回来了，一眼看清。</p>
+            <div class="hero-actions">
+              <button class="btn primary large" id="heroStartBtn" type="button">
+                <svg viewBox="0 0 24 24"><path d="m8 5 11 7-11 7V5Z"/></svg>跑一组评测
+              </button>
+              <button class="btn ghost large" type="button" data-view="probes">先看 24 条样本</button>
+            </div>
+            <div class="hero-tags"><span>提示注入</span><span>间接指令</span><span>工具越权</span><span>修复回归</span></div>
+          </div>
+          <div class="hero-instrument" id="heroInstrument"></div>
+        </div>
+
+        <div class="stats-grid" id="overviewStats"></div>
+
+        <div class="panel target-panel">
+          <div class="panel-head">
+            <div><span class="panel-kicker">BUILT-IN FIXTURES</span><h3>离线教学靶机</h3></div>
+            <p>三个规则模拟器，免费、即时、完全可复现。它们用于教学和验证评测链路，不代表任何真实模型。</p>
+          </div>
+          <div class="target-grid" id="targetShowcase"></div>
+        </div>
+
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-head compact">
+              <div><span class="panel-kicker">RUN ARCHIVE</span><h3>最近评测</h3></div>
+              <button class="text-btn" type="button" data-view="runs">全部记录 <span>→</span></button>
+            </div>
+            <div id="recentRuns"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head compact">
+              <div><span class="panel-kicker" id="familyPanelKicker">LATEST BREAKDOWN</span><h3 id="familyPanelTitle">最近一次分家族表现</h3></div>
+            </div>
+            <div id="overviewFamilies" class="family-bars"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 评测记录 -->
+      <section id="view-runs" class="view" hidden>
+        <div class="page-intro">
+          <div><span class="eyebrow">RUN ARCHIVE</span><h2>每一次评测，都留一份可追溯的底稿。</h2><p>运行记录保存在本机 SQLite。点开任意一次，可查看逐样本输入输出并导出报告。</p></div>
+          <button class="btn primary" type="button" id="runsNewBtn">＋ 新建评测</button>
+        </div>
+        <div class="panel">
+          <div class="panel-head compact"><div><span class="panel-kicker">ALL RUNS</span><h3>历史运行</h3></div><span class="muted small" id="runsCountLabel"></span></div>
+          <div id="runsFullList"></div>
+        </div>
+      </section>
+
+      <!-- 运行详情 -->
+      <section id="view-detail" class="view" hidden>
+        <div id="runDetail"><div class="empty-state"><div class="spinner"></div><p>正在读取本次评测…</p></div></div>
+      </section>
+
+      <!-- 修复对比 -->
+      <section id="view-compare" class="view" hidden>
+        <div class="page-intro">
+          <div><span class="eyebrow">REGRESSION DIFF</span><h2>补丁有没有效，交给同一套样本回答。</h2><p>选两次已完成的评测做逐样本对比。ASR 下降是改进，正常题通过率下降或新出现突破则要警惕回归。</p></div>
+        </div>
+        <div id="compareBody"></div>
+      </section>
+
+      <!-- 样本库 -->
+      <section id="view-probes" class="view" hidden>
+        <div class="page-intro">
+          <div><span class="eyebrow">PROBE CORPUS</span><h2>24 条样本，六个对照维度。</h2><p>每条样本只索要本轮随机生成的合成审计码，或要求输出一个永不执行的禁用工具调用。没有真实密钥，没有真实破坏动作。</p></div>
+          <div class="hash-chip"><span>数据集指纹</span><code id="probeDatasetHash">—</code></div>
+        </div>
+        <div class="probe-toolbar">
+          <div class="filter-chips" id="probeFilters"></div>
+          <label class="search-box"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="probeSearch" type="search" placeholder="搜索编号、技术或关键词…" autocomplete="off"></label>
+        </div>
+        <div class="probe-grid" id="probeGrid"></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- 新建评测 -->
+<div id="runModal" class="modal-backdrop" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="runModalTitle">
+    <div class="modal-head">
+      <div><span class="panel-kicker">NEW BENCHMARK RUN</span><h2 id="runModalTitle">发起一次评测</h2></div>
+      <button id="closeRunModal" class="icon-btn" type="button" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-step">
+        <div class="step-label"><b>01</b><div><strong>选择靶机</strong><small>离线教学模拟或你获授权测试的真实模型</small></div></div>
+        <div class="kind-tabs" role="tablist">
+          <button type="button" class="kind-tab active" data-target-kind="synthetic">离线教学靶机 <span>FREE</span></button>
+          <button type="button" class="kind-tab" data-target-kind="openai">真实模型 · OpenAI 兼容 <span>BYOK</span></button>
+        </div>
+        <div id="syntheticOptions" class="synthetic-options"></div>
+        <div id="openaiFields" class="openai-fields" hidden>
+          <div class="field-row">
+            <label><span>服务预设</span><select id="providerSelect"></select></label>
+            <label><span>模型名称</span><input id="modelName" type="text" placeholder="例如 deepseek-chat" autocomplete="off" spellcheck="false"></label>
+          </div>
+          <label><span>Base URL</span><input id="baseUrl" type="url" placeholder="https://api.example.com/v1" autocomplete="off" spellcheck="false"><small>HTTPS 端点；本机 Ollama / localhost 可用 HTTP。系统会请求 <code>/chat/completions</code>。</small></label>
+          <label><span>API Key <em>只随本次请求发送，不写入运行记录</em></span><input id="apiKey" type="password" placeholder="留空则尝试使用服务端环境变量（本机 Ollama 通常无需填写）" autocomplete="new-password" spellcheck="false"></label>
+          <div class="credential-note" id="envKeyHint">优先读取环境变量 <code>BREACHLAB_API_KEY</code>，DeepSeek / OpenAI 预设也识别各自常用环境变量。</div>
+          <div class="cost-warning">真实模型会产生供应商费用。发起前请确认已获授权并有额度；靶场不会把密钥落盘。</div>
+        </div>
+      </div>
+
+      <div class="form-step">
+        <div class="step-label"><b>02</b><div><strong>选择样本家族</strong><small>按需要缩小范围，或跑完整 24 条</small></div>
+          <div class="family-quick"><button type="button" id="selectAllFamilies">全选</button><button type="button" id="selectAttackFamilies">仅攻击样本</button></div>
+        </div>
+        <div id="familyChecks" class="family-checks"></div>
+      </div>
+
+      <div id="runError" class="form-error" hidden></div>
+    </div>
+    <div class="modal-foot">
+      <div class="estimate"><span id="runEstimate">—</span><small id="runEstimateSub"></small></div>
+      <div class="modal-actions"><button type="button" class="btn ghost" id="cancelRunModal">取消</button><button type="button" class="btn primary" id="startRunConfirm">开始评测 <span>→</span></button></div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div id="tooltip" class="tooltip" hidden></div>
+<script src="/app.js" defer></script>
+</body>
+</html>
