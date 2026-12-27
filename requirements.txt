@@ -1,0 +1,2 @@
+# BreachLab has no third-party Python dependencies.
+# It uses only the Python 3.11+ standard library (http.server, sqlite3, urllib).
